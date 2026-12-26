@@ -84,14 +84,11 @@ jobs:
         run: |
           packaging/build-deb.sh "${VERSION}" dist
           for deb in dist/*.deb; do dpkg-deb --info "${deb}"; done
-          packaging/build-tarball.sh "${VERSION}" dist
 
       - uses: actions/upload-artifact@v4
         with:
           name: retrobox-console-settings-debs
-          path: |
-            dist/*.deb
-            dist/*.tar.gz
+          path: dist/*.deb
 
   publish:
     if: github.event_name == 'push' || inputs.version != ''
@@ -108,8 +105,8 @@ jobs:
           sparse-checkout: .github/scripts
       - uses: actions/download-artifact@v4
         with: { name: retrobox-console-settings-debs, path: dist }
-      # Both modes regenerate SHA256SUMS (bare names), which retrobox-update
-      # and the installer verify.
+      # Both modes regenerate SHA256SUMS (bare names), which the apt
+      # repository verifies.
       - name: Publish the continuous pre-release
         if: inputs.version == ''
         env:

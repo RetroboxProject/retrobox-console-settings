@@ -115,17 +115,13 @@ cat >"${WORK}/fake-update" <<'SH'
 echo "fake update $*"
 SH
 chmod +x "${STUBS}/pkexec" "${WORK}/fake-update"
-settings() { PATH="${STUBS}:${PATH}" RETROBOX_UPDATERS="${UPDATERS}" RETROBOX_MACHINE_UPDATER="${MACHINE_UPDATER:-}" "${SETTINGS}" "$@"; }
+settings() { PATH="${STUBS}:${PATH}" RETROBOX_UPDATERS="${UPDATERS}" "${SETTINGS}" "$@"; }
 UPDATERS="${WORK}/none ${WORK}/fake-update"
 settings update available || fail "update not available"
 out="$(settings update run --allow-prereleases)" || fail "update run: ${out}"
 [[ "${out}" == $'updating...\nfake update --allow-prereleases' ]] || fail "output: ${out}"
 grep -qx "pkexec --disable-internal-agent ${WORK}/fake-update --allow-prereleases" "${WORK}/pkexec.log" || fail "pkexec: $(cat "${WORK}/pkexec.log")"
 [[ "$(settings update pending)" == $'updating...\nfake update --pending' ]] || fail "update pending: $(settings update pending)"
-printf '#!/bin/sh\necho "machine update $*"\n' >"${WORK}/machine-update"
-chmod +x "${WORK}/machine-update"
-[[ "$(MACHINE_UPDATER="${WORK}/machine-update" settings update run)" == $'updating...\nmachine update ' ]] || fail "the machine's own updater does not go first"
-pass "the machine's own updater goes first, and what is pending is retrobox-update's word"
 out="$(DENY=1 settings update run)" && fail "a refusal must fail"
 [[ "${out}" == "Error: cannot update: not authorized"* ]] || fail "refusal: ${out}"
 UPDATERS="${WORK}/none"

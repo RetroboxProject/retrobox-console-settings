@@ -5,9 +5,9 @@
 #
 # The steps are the executables of these folders, lowest priority first:
 #   <component>/<steps>          each component's ([session] steps of its
-#                                component.ini): the ones installed from their
-#                                tarball in retrobox-core's components/ (or
-#                                $RETROBOX_COMPONENTS_DIR), then the packages'
+#                                component.ini): the ones of retrobox-core's
+#                                components/ (or $RETROBOX_COMPONENTS_DIR),
+#                                then the packages'
 #                                ($XDG_DATA_DIRS/retrobox/components/), the
 #                                first one of each name
 #   /etc/retrobox/session.d/     the machine's

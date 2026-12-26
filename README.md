@@ -34,11 +34,6 @@ On Debian and Ubuntu, with the packages of a [release](../../releases) (or `pack
 sudo apt install ./retrobox-greeter_*.deb ./retrobox-console-settings_*_all.deb ./retrobox-session-labwc_*_all.deb
 ```
 
-With a checkout of retrobox-core and no packages, the **component tarball** of a release
-(`retrobox-console-settings-<version>-all.tar.gz`, or `packaging/build-tarball.sh`) goes in its
-`components/` folder: `bin/retrobox --install-component retrobox-console-settings-*.tar.gz`.
-Retrobox then finds `retrobox-console-settings` and `retrobox-update` in it. What needs root and a fixed
-place (the polkit action, `sudoers.d`, `/etc/retrobox/retrostation.cfg`, the sessions) only comes with the packages.
 [`component.ini`](component.ini) is how retrobox-core sees this tree (what it needs and provides); the
 packages install it in `/usr/share/retrobox/components/console-settings/`.
 
@@ -152,7 +147,7 @@ retrobox-console-settings prereleases get | on | off
 
 A machine without this package is an ordinary computer, updated the ordinary way: there, retrobox-core's `retrobox --update` only brings Retrobox's own packages, and does nothing in a session of this one.
 
-EmulationStation offers it when `retrobox-console-settings update available` says it can (`retrobox-update` installed, `pkexec`, apt), and shows what `retrobox-console-settings update run` prints in its task screen: that runs the machine's own updater when it has one (nx-debian's `nxd-update`, which runs this one too), else `retrobox-update`, as root through `pkexec`, under its own polkit action (`org.retroboxproject.console-settings.update`, which names the package's `/opt/retrobox/bin/retrobox-update` or `install.sh`'s copy in `/usr/local/libexec/retrobox-console-settings/`), granted by the polkit rule of the package to the `retrobox` group (`/usr/share/polkit-1/rules.d/50-retrobox-console.rules`). In a terminal, `retrobox-update` does the same: it runs itself through `pkexec`. On a console, sudo asks no password for it either: the `retrobox` group's members are in `/etc/sudoers.d/retrobox-nopasswd`, which allows exactly `retrobox-update`. The same polkit rule grants the packages that an emulator needs (`org.retroboxproject.core.packages`, the action of retrobox-core's `retrobox-packages`, which its installers run with `pkexec`: only packages of the distribution's repositories). The session packages put the console's user in the group when it is empty (`libexec/retrobox-console-user`; sudo sees it from the next login); for anybody else, `sudo usermod -aG retrobox USER`. Remove the file to get the password prompt back.
+EmulationStation offers it when `retrobox-console-settings update available` says it can (`retrobox-update` installed, `pkexec`, apt), and shows what `retrobox-console-settings update run` prints in its task screen: that is `retrobox-update`, as root through `pkexec`, under its own polkit action (`org.retroboxproject.console-settings.update`, which names the package's `/opt/retrobox/bin/retrobox-update` or `install.sh`'s copy in `/usr/local/libexec/retrobox-console-settings/`), granted by the polkit rule of the package to the `retrobox` group (`/usr/share/polkit-1/rules.d/50-retrobox-console.rules`). In a terminal, `retrobox-update` does the same: it runs itself through `pkexec`. On a console, sudo asks no password for it either: the `retrobox` group's members are in `/etc/sudoers.d/retrobox-nopasswd`, which allows exactly `retrobox-update`. The same polkit rule grants the packages that an emulator needs (`org.retroboxproject.core.packages`, the action of retrobox-core's `retrobox-packages`, which its installers run with `pkexec`: only packages of the distribution's repositories). The session packages put the console's user in the group when it is empty (`libexec/retrobox-console-user`; sudo sees it from the next login); for anybody else, `sudo usermod -aG retrobox USER`. Remove the file to get the password prompt back.
 
 ### sudo's password prompt
 
@@ -210,7 +205,7 @@ Its log is `~/.local/state/retrobox/logs/openbox-session.log`. The polkit rule (
 
 Both sessions run `libexec/retrobox-session-steps` at every start (labwc from its autostart, once the compositor is up; Openbox before the window manager): the executables of these folders, in the order of their names, with `RETROBOX_SESSION` set to `labwc` or `openbox` (retrobox itself, and so EmulationStation, gets the same variable: its Home mode, which keeps the frontend open behind a game, is only offered in these two sessions, where a window can be brought to the front):
 
-1. each component's steps (`[session] steps` of its `component.ini`; retrobox-greeter's power manager, for instance): the components installed from their tarball in retrobox-core's `components/` first, then the packages' (`/usr/share/retrobox/components/`), the first one of each name;
+1. each component's steps (`[session] steps` of its `component.ini`; retrobox-greeter's power manager, for instance): the ones of retrobox-core's `components/` first, then the packages' (`/usr/share/retrobox/components/`), the first one of each name;
 2. `/etc/retrobox/session.d/`: the machine's (nx-debian puts EmulationStation's defaults for the Switch there);
 3. `~/.config/retrobox/session.d/`: the user's.
 
@@ -288,7 +283,7 @@ libexec/      display switcher, retrobox-display (main screen and mode), audio j
 share/        labwc config templates, Openbox's rc.xml, the xsession entry, the polkit action, retrostation's defaults in the sessions
               and the udev rule of the built-in screen's brightness
 tests/        smoke-test.sh (stand-in commands, throwaway HOME), display-test.sh (wlr-randr and xrandr stand-ins)
-packaging/    build-deb.sh (the three packages), build-tarball.sh (the component tarball); .github/workflows/build.yml publishes them
+packaging/    build-deb.sh (the three packages); .github/workflows/build.yml publishes them
 component.ini the component's manifest, for retrobox-core
 ```
 
