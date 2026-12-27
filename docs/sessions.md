@@ -74,7 +74,7 @@ the graphics card, for example.
 ## Settings of the sessions
 
 - **Retrostation** starts in its Home view. `/etc/retrobox/retrostation.cfg` has this and any other default for the
-  sessions; what is changed in its menus goes first.
+  sessions, and so do the files of `/etc/retrobox/retrostation.cfg.d`; what is changed in its menus goes first.
 - **Openbox** uses `~/.config/retrobox/openbox/rc.xml` or `/etc/retrobox/openbox/rc.xml` instead of its own, if there is one.
 - **The compositor of Openbox** is picom. In `retrobox.ini`:
 
