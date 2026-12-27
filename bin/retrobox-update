@@ -6,22 +6,22 @@
 #   retrobox-update --pending [--refresh]
 #
 #   1. apt-get update and apt-get dist-upgrade: the packages of every apt
-#      repository of the system, Retrobox's own one too (the .sources of
-#      retrobox-settings-helper apt-repository).
-#   2. flatpak update: the apps of the system, and those of the user who runs
+#      repository of the system.
+#   2. Retrobox's installer (install.sh of retrobox-core, which left itself in
+#      /opt/retrobox): what has a new release of Retrobox, this package too.
+#   3. flatpak update: the apps of the system, and those of the user who runs
 #      this.
-#   3. apt-get autoremove --purge and apt-get clean.
+#   4. apt-get autoremove --purge and apt-get clean.
 #
-# --allow-prereleases puts the repository of the pre-releases first, as
-# retrobox-console-settings prereleases on does (which also says how to take it
-# away).
+# --allow-prereleases brings Retrobox's pre-releases from now on, as
+# retrobox-console-settings prereleases on does (which also says how to go back).
 #
 # --pending changes nothing: it says what would be updated. Retrobox's packages
 # one by one, "retrobox-core 0.10 > 0.11", and how many of the others, in a line
 # for each place they come from, with its channel: "Debian trixie 12", as
 # sources.list names it (trixie, stable, testing, sid...), and "Flatpak flathub
-# 3", if there are any. apt's lists are read again once a day, or now with
-# --refresh.
+# 3", if there are any. apt's lists and Retrobox's releases are read again once a
+# day, or now with --refresh.
 #
 # Runs itself through pkexec when it is not root (its own polkit action: see
 # retrobox-console-settings). Sleep, shutdown
@@ -38,6 +38,7 @@ ESCALATED=0
 PENDING=0
 REFRESH=0
 STATE_DIR="${RETROBOX_UPDATE_STATE_DIR:-/var/lib/retrobox-update}"
+INSTALLER="${RETROBOX_INSTALLER:-/opt/retrobox/install.sh}"
 # next to it, in the package's tree and in install.sh's copy
 HELPER="${SELF_DIR}/../libexec/retrobox-settings-helper"
 [[ -x "${HELPER}" ]] || HELPER="${SELF_DIR}/retrobox-settings-helper"
@@ -92,11 +93,16 @@ flatpaks() {
     return "${status}"
 }
 
+# retrobox [OPTION...]: Retrobox's installer, if it was installed with it
+retrobox() { [[ ! -f "${INSTALLER}" ]] || bash "${INSTALLER}" --tarball "$@"; }
+
 if [[ "${PENDING}" -eq 1 ]]; then
-    if [[ "${REFRESH}" -eq 1 || -z "$(find "${STATE_DIR}/lists" -mmin -1440 2> /dev/null)" ]] && apt-get -qq update >&2; then
-        mkdir -p "${STATE_DIR}"
+    mkdir -p "${STATE_DIR}"
+    if [[ "${REFRESH}" -eq 1 || -z "$(find "${STATE_DIR}/lists" -mmin -1440 2> /dev/null)" ]] &&
+        apt-get -qq update >&2 && retrobox --check > "${STATE_DIR}/retrobox"; then
         touch "${STATE_DIR}/lists"
     fi
+    cat "${STATE_DIR}/retrobox" 2> /dev/null || true
     # the system's own archive: the first one without a suffix (trixie, not trixie-updates)
     # shellcheck disable=SC2016  # apt's own names
     source="$(apt-get indextargets --format '$(ORIGIN) $(RELEASE)' 'Created-By: Packages' |
@@ -121,11 +127,14 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 APT=(apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 
-[[ "${PRERELEASES}" -eq 0 ]] || "${HELPER}" apt-repository prereleases on
+[[ "${PRERELEASES}" -eq 0 ]] || "${HELPER}" prereleases on
+rm -f "${STATE_DIR}/lists"
 
-log "the packages of the system and of Retrobox"
+log "the packages of the system"
 "${APT[@]}" update
 "${APT[@]}" dist-upgrade
+log "Retrobox"
+retrobox
 log "the Flatpak apps"
 flatpaks update -y --noninteractive || warn "not every Flatpak app could be updated"
 log "cleaning up"

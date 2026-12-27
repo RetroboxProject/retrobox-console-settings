@@ -156,10 +156,6 @@ if [ "$1" = configure ] && command -v udevadm >/dev/null 2>&1; then
     udevadm control --reload-rules >/dev/null 2>&1 || true
     udevadm trigger --subsystem-match=backlight --action=add >/dev/null 2>&1 || true
 fi
-# Retrobox's apt repository: the updates of all its packages come from it
-if [ "$1" = configure ]; then
-    /opt/retrobox-console/libexec/retrobox-settings-helper apt-repository releases on || echo "retrobox-console-settings: Retrobox's apt repository was not added" >&2
-fi
 # the port of EmulationStation's "configure from your phone" page, in the firewall that runs (if one does);
 # a failure here never stops the install
 if [ "$1" = configure ]; then
@@ -167,14 +163,10 @@ if [ "$1" = configure ]; then
     /opt/retrobox-console/libexec/retrobox-mobile-firewall open || echo "retrobox-console-settings: the firewall was not changed" >&2
 fi
 SCRIPT
-# takes the apt repositories, and that port out of the firewall, when the package goes (the programs are still there in prerm)
+# takes that port out of the firewall when the package goes (the programs are still there in prerm)
 maintainer_script "${stage}" prerm <<'SCRIPT'
 #!/bin/sh
 set -e
-if [ "$1" = remove ]; then
-    /opt/retrobox-console/libexec/retrobox-settings-helper apt-repository releases off
-    /opt/retrobox-console/libexec/retrobox-settings-helper apt-repository prereleases off
-fi
 if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
     systemctl disable retrobox-mobile-firewall.service >/dev/null 2>&1 || true
     /opt/retrobox-console/libexec/retrobox-mobile-firewall close || echo "retrobox-console-settings: the firewall was not changed" >&2
@@ -184,8 +176,8 @@ SCRIPT
 # sudo, polkit and what retrobox-update runs are not optional: with a controller in hand there is no way around them
 RELATIONS="Breaks: retrobox-system-settings (<< ${VERSION})
 Replaces: retrobox-system-settings (<< ${VERSION})" control "${stage}" retrobox-console-settings \
-  "bash, systemd, sudo, polkitd, pkexec, ca-certificates, thunar, iptables | ufw | firewalld" \
-  "retrobox-core, locales, xkb-data, tzdata, wireplumber | pulseaudio-utils" \
+  "bash, systemd, sudo, polkitd, pkexec, ca-certificates, curl, thunar, iptables | ufw | firewalld" \
+  "locales, xkb-data, tzdata, wireplumber | pulseaudio-utils" \
   "Retrobox as the machine's only interface: common part" \
   "What every Retrobox console needs, whichever its session:" \
   "retrobox-console-settings, which sets the system's time zone and keyboard" \
@@ -193,7 +185,7 @@ Replaces: retrobox-system-settings (<< ${VERSION})" control "${stage}" retrobox-
   "mode, retrobox-xdp-dns, XDP's DNS" \
   "over TLS on and off (its network settings' toggle), retrobox-files, the" \
   "file manager (Thunar) that EmulationStation opens, retrobox-update, the" \
-  "system's update with Flatpak's and Retrobox's packages," \
+  "system's update with Flatpak's apps and Retrobox," \
   "retrobox-polkit-rule, the polkit rule that lets the console's user do that," \
   "power off and reboot, and sudo's password prompt showing an asterisk per" \
   "character typed (/etc/sudoers.d/retrobox-pwfeedback). The retrobox group" \

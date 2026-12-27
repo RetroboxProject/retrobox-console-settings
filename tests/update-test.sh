@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Test of retrobox-update with a stand-in apt-get and flatpak, of Retrobox's apt
-# repositories, and of retrobox-console-settings update and prereleases with a
-# stand-in pkexec.
+# Test of retrobox-update with a stand-in apt-get, flatpak and installer of Retrobox,
+# of the pre-releases, and of retrobox-console-settings update and prereleases with
+# a stand-in pkexec.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -32,6 +32,8 @@ pass() { echo "ok - $*"; }
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
 
+export RETROBOX_INSTALLER="${WORK}/install.sh" RETROBOX_PRERELEASES_FILE="${WORK}/etc/prereleases"
+
 # --- 1. what the system has pending ------------------------------------------------------
 mkdir -p "${WORK}/apt"
 cat >"${WORK}/apt/apt-get" <<SH
@@ -49,6 +51,18 @@ pending() { PATH="${WORK}/apt:${PATH}" RETROBOX_UPDATE_STATE_DIR="${WORK}/pendin
 pending --refresh >/dev/null
 [[ "$(grep -c 'apt-get -qq update' "${WORK}/apt.log")" == 2 ]] || fail "--refresh does not read the lists: $(cat "${WORK}/apt.log")"
 pass "--pending says Retrobox's packages with a newer version, the system's channel and how many of the others have one"
+cat >"${RETROBOX_INSTALLER}" <<SH
+echo "install.sh \$*" >>"${WORK}/apt.log"
+[ "\$*" != "--tarball --check" ] || echo "retrostation 0.5 > 0.6"
+SH
+[[ "$(pending)" == $'retrobox-core 0.10 > 0.11\nDebian trixie 2' ]] || fail "the installer runs more than once a day: $(pending)"
+[[ "$(pending --refresh)" == $'retrostation 0.5 > 0.6\nretrobox-core 0.10 > 0.11\nDebian trixie 2' && "$(pending)" == "retrostation 0.5 > 0.6"* ]] ||
+  fail "pending with the installer: $(pending)"
+echo "exit 1" >"${RETROBOX_INSTALLER}"
+pending --refresh >/dev/null || fail "pending fails without the releases of Retrobox"
+rm "${RETROBOX_INSTALLER}"
+pending --refresh >/dev/null
+pass "...and what Retrobox's installer finds, once a day too"
 # (and Flatpak's, of the system and of who asks)
 chmod 755 "${WORK}"
 cat >"${WORK}/apt/flatpak" <<'SH'
@@ -64,40 +78,31 @@ chmod +x "${WORK}/apt/flatpak"
 pass "...and those of Flatpak, with the ones of the user who asks"
 rm "${WORK}/apt/flatpak"
 
-# --- 2. Retrobox's apt repositories -------------------------------------------------------
-export RETROBOX_APT_SOURCES="${WORK}/sources.list.d" RETROBOX_UPDATE_STATE_DIR="${WORK}/state"
+# --- 2. the pre-releases ------------------------------------------------------------------
+export RETROBOX_UPDATE_STATE_DIR="${WORK}/state"
 HELPER="${ROOT}/libexec/retrobox-settings-helper"
-RELEASES="${RETROBOX_APT_SOURCES}/retrobox.sources"
-PRERELEASES="${RETROBOX_APT_SOURCES}/retrobox-prereleases.sources"
-out="$("${HELPER}" apt-repository releases on)" && fail "a repository added where there is no apt"
-[[ "${out}" == "Error: this system has no apt" ]] || fail "no apt: ${out}"
-mkdir -p "${RETROBOX_APT_SOURCES}" "${RETROBOX_UPDATE_STATE_DIR}"
-"${HELPER}" apt-repository releases on || fail "releases on"
-"${HELPER}" apt-repository releases on || fail "releases on, again"
-suite="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-${VERSION_CODENAME}}")"
-uris="$(apt-get update --print-uris -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts="${RETROBOX_APT_SOURCES}")" ||
-  fail "apt cannot read $(cat "${RELEASES}")"
-grep -qx "Architectures: $(dpkg --print-architecture)" "${RELEASES}" || fail "architectures: $(cat "${RELEASES}")"
-[[ "${uris}" == "'https://retroboxproject.github.io/apt/releases/dists/${suite}/InRelease' "* ]] || fail "apt reads: ${uris}"
+mkdir -p "${RETROBOX_UPDATE_STATE_DIR}"
 touch "${RETROBOX_UPDATE_STATE_DIR}/lists"
-"${HELPER}" apt-repository prereleases on || fail "prereleases on"
-[[ -f "${PRERELEASES}" && ! -e "${RETROBOX_UPDATE_STATE_DIR}/lists" ]] || fail "prereleases on: no .sources, or apt's lists are not read again"
-"${HELPER}" apt-repository prereleases off || fail "prereleases off"
-[[ ! -e "${PRERELEASES}" && -f "${RELEASES}" ]] || fail "prereleases off: $(ls "${RETROBOX_APT_SOURCES}")"
-"${HELPER}" apt-repository others on >/dev/null && fail "an unknown repository was added"
-pass "the .sources of the releases and of the pre-releases, each on its own"
+"${HELPER}" prereleases on || fail "prereleases on"
+[[ -f "${RETROBOX_PRERELEASES_FILE}" && ! -e "${RETROBOX_UPDATE_STATE_DIR}/lists" ]] ||
+  fail "prereleases on: no file, or what is pending is not looked for again"
+"${HELPER}" prereleases off || fail "prereleases off"
+[[ ! -e "${RETROBOX_PRERELEASES_FILE}" ]] || fail "prereleases off: the file is still there"
+"${HELPER}" prereleases maybe >/dev/null && fail "neither on nor off, and it was taken"
+pass "the pre-releases, on and off"
 
 # --- 3. the update ------------------------------------------------------------------------
+echo "echo \"install.sh \$*\" >>'${WORK}/apt.log'" >"${RETROBOX_INSTALLER}"
 : >"${WORK}/apt.log"
 printf '#!/bin/sh\n' >"${WORK}/apt/flatpak"
 chmod +x "${WORK}/apt/flatpak"
 PATH="${WORK}/apt:${PATH}" RETROBOX_UPDATE_INHIBITED=1 "${UPDATE}" >/dev/null 2>&1 || fail "update"
-[[ "$(sed 's/ -y -o [^ ]* -o [^ ]*//' "${WORK}/apt.log")" == $'apt-get update\napt-get dist-upgrade\napt-get autoremove --purge\napt-get clean' ]] \
+[[ "$(sed 's/ -y -o [^ ]* -o [^ ]*//' "${WORK}/apt.log")" == $'apt-get update\napt-get dist-upgrade\ninstall.sh --tarball\napt-get autoremove --purge\napt-get clean' ]] \
   || fail "the update runs: $(cat "${WORK}/apt.log")"
-[[ ! -e "${PRERELEASES}" ]] || fail "the pre-releases came in without asking"
+[[ ! -e "${RETROBOX_PRERELEASES_FILE}" ]] || fail "the pre-releases came in without asking"
 PATH="${WORK}/apt:${PATH}" RETROBOX_UPDATE_INHIBITED=1 "${UPDATE}" --allow-prereleases >/dev/null 2>&1 || fail "update --allow-prereleases"
-[[ -f "${PRERELEASES}" ]] || fail "--allow-prereleases does not add their repository"
-pass "retrobox-update brings everything through apt, and --allow-prereleases adds their repository"
+[[ -f "${RETROBOX_PRERELEASES_FILE}" ]] || fail "--allow-prereleases does not turn them on"
+pass "retrobox-update brings the system's packages and then Retrobox, and --allow-prereleases turns them on"
 
 # --- 4. retrobox-console-settings update and prereleases -------------------------------------------------------
 STUBS="${WORK}/stubs"
@@ -134,10 +139,10 @@ pass "retrobox-console-settings update runs retrobox-update through pkexec, and 
 prereleases() { PATH="${STUBS}:${PATH}" RETROBOX_SETTINGS_HELPERS="${HELPER}" "${SETTINGS}" prereleases "$@"; }
 [[ "$(prereleases get)" == on ]] || fail "prereleases get: $(prereleases get)"
 prereleases off || fail "prereleases off"
-[[ "$(prereleases get)" == off && ! -e "${PRERELEASES}" ]] || fail "prereleases off changes nothing"
+[[ "$(prereleases get)" == off && ! -e "${RETROBOX_PRERELEASES_FILE}" ]] || fail "prereleases off changes nothing"
 prereleases on || fail "prereleases on"
 [[ "$(prereleases get)" == on ]] || fail "prereleases on changes nothing"
-grep -qx "pkexec --disable-internal-agent ${HELPER} apt-repository prereleases on" "${WORK}/pkexec.log" || fail "pkexec: $(cat "${WORK}/pkexec.log")"
-pass "retrobox-console-settings prereleases puts and takes away their .sources, through pkexec"
+grep -qx "pkexec --disable-internal-agent ${HELPER} prereleases on" "${WORK}/pkexec.log" || fail "pkexec: $(cat "${WORK}/pkexec.log")"
+pass "retrobox-console-settings prereleases turns them on and off, through pkexec"
 
 echo "All update tests passed."

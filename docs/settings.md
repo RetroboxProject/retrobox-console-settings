@@ -39,8 +39,8 @@ The names of the screens are in `/sys/class/drm/`.
 configuration files that you changed, and removes what is not needed any more. `retrobox-update --pending` only says what
 there is.
 
-Retrobox comes from [its own repository](https://github.com/RetroboxProject/apt), which this package adds to apt. The
-versions in development are in another one:
+Retrobox comes from its releases in GitHub, with the same installer that put it there. It only downloads what has a new
+version. To have the versions in development too:
 
 ```bash
 retrobox-console-settings prereleases on      # or off

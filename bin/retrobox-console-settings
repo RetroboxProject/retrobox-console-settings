@@ -38,10 +38,9 @@
 # how); available says (exit status 0) whether it can, here: retrobox-update
 # installed where the polkit action expects it, pkexec and apt.
 #
-# prereleases is whether the updates bring Retrobox's pre-releases too: the apt
-# repository that has them, whose .sources on puts and off takes away
-# (retrobox-settings-helper). The one of the releases is always there, so with
-# off what is installed stays until the next release, which is newer.
+# prereleases is whether the updates bring Retrobox's pre-releases too: a file in
+# /etc/retrobox that on makes and off takes away (retrobox-settings-helper).
+# With off, what is installed stays until the next release, which is newer.
 #
 # display is the main screen and its resolution (libexec/retrobox-display, which
 # says how: wlr-randr in the labwc session, xrandr in the Openbox one): outputs
@@ -80,7 +79,7 @@ LOCALE_DEFAULT="${RETROBOX_LOCALE_DEFAULT:-/etc/default/locale}"
 SETTINGS_HELPERS="${RETROBOX_SETTINGS_HELPERS:-/opt/retrobox-console/libexec/retrobox-settings-helper /usr/local/libexec/retrobox-console-settings/retrobox-settings-helper}"
 # where the package and install.sh put retrobox-update (root's, for pkexec)
 UPDATERS="${RETROBOX_UPDATERS:-/opt/retrobox-console/bin/retrobox-update /usr/local/libexec/retrobox-console-settings/retrobox-update}"
-PRERELEASES_SOURCES="${RETROBOX_APT_SOURCES:-/etc/apt/sources.list.d}/retrobox-prereleases.sources"
+PRERELEASES_FILE="${RETROBOX_PRERELEASES_FILE:-/etc/retrobox/prereleases}"
 LOCALTIME="${RETROBOX_LOCALTIME:-/etc/localtime}"
 SELF_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 # the screen tool and the session's restart, next to this program's tree (bin/ -> libexec/)
@@ -373,7 +372,7 @@ update_pending() {
 ## Pre-releases ---------------------------------------------------------------
 
 prereleases_get() {
-  [[ -e "${PRERELEASES_SOURCES}" ]] && echo on || echo off
+  [[ -e "${PRERELEASES_FILE}" ]] && echo on || echo off
 }
 
 ## Display --------------------------------------------------------------------
@@ -436,7 +435,7 @@ case "${1:-} ${2:-}" in
   update_run "${@:3}"
   ;;
 "prereleases get") [[ $# -eq 2 ]] || usage 2; prereleases_get ;;
-"prereleases on" | "prereleases off") [[ $# -eq 2 ]] || usage 2; helper "the pre-releases" apt-repository prereleases "$2" ;;
+"prereleases on" | "prereleases off") [[ $# -eq 2 ]] || usage 2; helper "the pre-releases" prereleases "$2" ;;
 "display available") [[ $# -eq 2 ]] || usage 2; display_tool available ;;
 "display outputs") [[ $# -eq 2 ]] || usage 2; display_tool outputs ;;
 "display modes") [[ $# -eq 2 || $# -eq 3 ]] || usage 2; display_tool modes "${3:-auto}" ;;

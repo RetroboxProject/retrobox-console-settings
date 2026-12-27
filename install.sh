@@ -582,8 +582,6 @@ install_settings_helper() {
   sudo install -D -m 0755 -- "${SELF_DIR}/bin/retrobox-update" "${UPDATER}" || die "sudo failed"
   sudo install -D -m 0644 -- "${tmp}" "${policy}" || die "sudo failed"
   rm -f -- "${tmp}"
-  # Retrobox's apt repository, which retrobox-update takes its packages from
-  ! have apt-get || sudo "${SETTINGS_HELPER}" apt-repository releases on || warn "Retrobox's apt repository could not be added."
   SYSTEM_NOTES+="settings_helper=${SETTINGS_HELPER}"$'\n'"polkit_policy=${policy}"$'\n'
 }
 
@@ -595,9 +593,8 @@ remove_settings_helper() {
     sudo rm -f -- "${policy}"
   fi
   if [[ -n "${helper}" ]] && grep -qs '^# retrobox-settings-helper: ' "${helper}"; then
-    info "Removing ${helper}, retrobox-update next to it and Retrobox's apt repositories (sudo)..."
-    sudo "${helper}" apt-repository releases off || true
-    sudo "${helper}" apt-repository prereleases off || true
+    info "Removing ${helper}, and retrobox-update next to it (sudo)..."
+    sudo "${helper}" prereleases off || true
     sudo rm -f -- "${helper}"
     if grep -qs '^# retrobox-update: ' "$(dirname -- "${helper}")/retrobox-update"; then
       sudo rm -f -- "$(dirname -- "${helper}")/retrobox-update"

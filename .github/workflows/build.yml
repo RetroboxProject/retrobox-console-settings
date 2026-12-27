@@ -58,7 +58,7 @@ jobs:
         run: sudo tests/root-mode-test.sh
       - name: Mobile config firewall test (fake firewalld, ufw and iptables)
         run: tests/mobile-firewall-test.sh
-      - name: Update test (retrobox-update and Retrobox's apt repositories)
+      - name: Update test (retrobox-update and Retrobox's pre-releases)
         run: tests/update-test.sh
 
       - name: Choose the version

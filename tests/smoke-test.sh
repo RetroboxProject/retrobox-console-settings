@@ -42,8 +42,7 @@ export STUB_STATE="${WORK}/state"
 export RETROBOX_POLKIT_DIR="${WORK}/polkit"
 export RETROBOX_POLKIT_ACTIONS_DIR="${WORK}/polkit-actions"
 export RETROBOX_SETTINGS_HELPER="${WORK}/usr-local/libexec/retrobox-settings-helper"
-export RETROBOX_APT_SOURCES="${WORK}/sources.list.d"
-mkdir -p "${RETROBOX_APT_SOURCES}"
+export RETROBOX_PRERELEASES_FILE="${WORK}/prereleases"
 POLICY="${RETROBOX_POLKIT_ACTIONS_DIR}/org.retroboxproject.console-settings.policy"
 mkdir -p "${RETROBOX_SYSTEMD_DIR}" "${STUB_STATE}"
 cat >"${STUBS}/systemctl" <<'SH'
@@ -138,7 +137,6 @@ grep -q "exec.path\">${RETROBOX_SETTINGS_HELPER}<" "${POLICY}" && grep -q 'id="o
   || fail "settings helper's polkit action wrong: $(cat "${POLICY}")"
 UPDATER="$(dirname "${RETROBOX_SETTINGS_HELPER}")/retrobox-update"
 cmp -s "${ROOT}/bin/retrobox-update" "${UPDATER}" || fail "retrobox-update not installed"
-[[ -f "${RETROBOX_APT_SOURCES}/retrobox.sources" ]] || fail "Retrobox's apt repository not added"
 grep -q "exec.path\">${UPDATER}<" "${POLICY}" && grep -q 'id="org.retroboxproject.console-settings.update"' "${POLICY}" \
   && grep -q '"org.retroboxproject.console-settings.update"' "${RULE}" || fail "retrobox-update's polkit action or rule wrong"
 grep -q "^system_settings = ${DATA}/bin/retrobox-console-settings\$" "${HOME}/.config/retrobox/retrobox.ini.d/50-labwc.ini" || fail "[core] system_settings not written"
@@ -161,8 +159,8 @@ pass "the TTY cannot change without uninstall; re-install is idempotent"
 [[ "$(cat "${HOME}/.profile")" == $'# my profile\nexport FOO=1' ]] || fail "profile not restored: $(cat "${HOME}/.profile")"
 [[ ! -e "${UNIT}" && ! -e "${STUB_STATE}/enabled-retrobox-session-labwc.service" ]] || fail "service not removed"
 [[ ! -e "${RULE}" ]] || fail "polkit rule not removed"
-[[ ! -e "${POLICY}" && ! -e "${RETROBOX_SETTINGS_HELPER}" && ! -e "${UPDATER}" && ! -e "${RETROBOX_APT_SOURCES}/retrobox.sources" ]] ||
-  fail "settings helper, retrobox-update, their action or the apt repository not removed"
+[[ ! -e "${POLICY}" && ! -e "${RETROBOX_SETTINGS_HELPER}" && ! -e "${UPDATER}" ]] ||
+  fail "settings helper, retrobox-update or their action not removed"
 pass "uninstall removes the service, the rule and the settings helper, and restores the profile"
 
 # --- 5b. an install of the previous version (login hook + autologin drop-in) is migrated ---
@@ -199,7 +197,7 @@ ln -sfn "${OLD_DATA}/bin/retrobox-labwc-session" "${HOME}/.local/bin/retrobox-la
 install_sh >/dev/null 2>&1 || fail "the move to the new names failed"
 [[ ! -e "${OLD_UNIT}" && ! -e "${OLD_RULE}" && ! -e "${STUB_STATE}/enabled-retrobox-labwc.service" ]] || fail "old service or rule left"
 [[ ! -e "$(dirname "${OLD_HELPER}")" && ! -e "${OLD_POLICY}" && ! -L "${HOME}/.local/bin/retrobox-system-settings" ]] || fail "old settings helper, action or link left"
-[[ -x "${RETROBOX_SETTINGS_HELPER}" && -f "${POLICY}" && -f "${RETROBOX_APT_SOURCES}/retrobox.sources" ]] || fail "the settings helper is not in its new place"
+[[ -x "${RETROBOX_SETTINGS_HELPER}" && -f "${POLICY}" ]] || fail "the settings helper is not in its new place"
 [[ ! -e "${OLD_DATA}" && ! -e "${HOME}/.config/retrobox-labwc" && ! -L "${HOME}/.local/bin/retrobox-labwc-session" ]] || fail "old copy, config or link left"
 grep -q 'TTYPath=/dev/tty5' "${UNIT}" && [[ -f "${RETROBOX_POLKIT_DIR}/50-retrobox-console.rules" ]] || fail "not installed under the new names on tty5"
 [[ "$(cat "${HOME}/.config/retrobox/session-labwc/on_quit")" == "shell" ]] || fail "the on-quit choice was not kept"
