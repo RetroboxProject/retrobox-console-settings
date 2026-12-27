@@ -172,12 +172,35 @@ if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
     /opt/retrobox-console/libexec/retrobox-mobile-firewall close || echo "retrobox-console-settings: the firewall was not changed" >&2
 fi
 SCRIPT
+# What Retrobox needs of a Debian with no desktop, as it is installed without packages
+# (install.sh of retrobox-core): its virtual environment and its AppImages have the rest.
+retrobox_depends=(
+  python3 unzip wget zstd "7zip | p7zip-full" libnotify-bin inotify-tools
+  # retrobox-screenshot, and closing the windows of a game: X11 sessions, and Wayland ones
+  scrot wmctrl grim
+  # the libraries that any desktop has, which the AppImages leave out
+  "libasound2t64 | libasound2" libdrm2 libfontconfig1 libfreetype6 libfribidi0 libgbm1 libgl1 libharfbuzz0b
+  libwayland-client0 libx11-6 libx11-xcb1 libxcb-dri3-0 libxkbcommon0
+  # and the ones of the settings window (Qt)
+  libdbus-1-3 libegl1 "libglib2.0-0t64 | libglib2.0-0" libgssapi-krb5-2 libwayland-cursor0 libwayland-egl1
+  libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0
+  libxcb-xkb1 libxkbcommon-x11-0
+)
+retrobox_recommends=(
+  fontconfig fonts-dejavu-core xclip wl-clipboard power-profiles-daemon
+  # which graphics APIs there are
+  mesa-utils vulkan-tools
+  # the volume of retrostation: its ALSA mixer must be the sound server's one
+  libasound2-plugins "pipewire-pulse | pulseaudio"
+  # Windows games packed as .wsquashfs, mounted without root
+  squashfuse fuse-overlayfs
+)
 # a firewall: the one the machine has, else iptables (apt installs the first alternative when none is there)
 # sudo, polkit and what retrobox-update runs are not optional: with a controller in hand there is no way around them
 RELATIONS="Breaks: retrobox-system-settings (<< ${VERSION})
 Replaces: retrobox-system-settings (<< ${VERSION})" control "${stage}" retrobox-console-settings \
-  "bash, systemd, sudo, polkitd, pkexec, ca-certificates, curl, thunar, iptables | ufw | firewalld" \
-  "locales, xkb-data, tzdata, wireplumber | pulseaudio-utils" \
+  "bash, systemd, sudo, polkitd, pkexec, ca-certificates, curl, thunar, iptables | ufw | firewalld$(printf ', %s' "${retrobox_depends[@]}")" \
+  "locales, xkb-data, tzdata, wireplumber | pulseaudio-utils$(printf ', %s' "${retrobox_recommends[@]}")" \
   "Retrobox as the machine's only interface: common part" \
   "What every Retrobox console needs, whichever its session:" \
   "retrobox-console-settings, which sets the system's time zone and keyboard" \
