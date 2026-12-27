@@ -105,8 +105,6 @@ jobs:
           sparse-checkout: .github/scripts
       - uses: actions/download-artifact@v4
         with: { name: retrobox-console-settings-debs, path: dist }
-      # Both modes regenerate SHA256SUMS (bare names), which the apt
-      # repository verifies.
       - name: Publish the continuous pre-release
         if: inputs.version == ''
         env:

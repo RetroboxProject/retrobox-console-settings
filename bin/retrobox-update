@@ -16,8 +16,8 @@
 # --allow-prereleases brings Retrobox's pre-releases from now on, as
 # retrobox-console-settings prereleases on does (which also says how to go back).
 #
-# --pending changes nothing: it says what would be updated. Retrobox's packages
-# one by one, "retrobox-core 0.10 > 0.11", and how many of the others, in a line
+# --pending changes nothing: it says what would be updated. The parts of Retrobox
+# one by one, "retrobox-core 0.10 > 0.11", and how many packages, in a line
 # for each place they come from, with its channel: "Debian trixie 12", as
 # sources.list names it (trixie, stable, testing, sid...), and "Flatpak flathub
 # 3", if there are any. apt's lists and Retrobox's releases are read again once a
@@ -94,7 +94,7 @@ flatpaks() {
 }
 
 # retrobox [OPTION...]: Retrobox's installer, if it was installed with it
-retrobox() { [[ ! -f "${INSTALLER}" ]] || bash "${INSTALLER}" --tarball "$@"; }
+retrobox() { [[ ! -f "${INSTALLER}" ]] || bash "${INSTALLER}" "$@"; }
 
 if [[ "${PENDING}" -eq 1 ]]; then
     mkdir -p "${STATE_DIR}"
@@ -108,11 +108,7 @@ if [[ "${PENDING}" -eq 1 ]]; then
     source="$(apt-get indextargets --format '$(ORIGIN) $(RELEASE)' 'Created-By: Packages' |
         awk 'NF == 2 && ($1 == "Debian" || $1 == "Ubuntu") && $2 !~ /[-\/]/ { print; exit }')"
     [[ -n "${source}" ]] || die "the system's archive is not in sources.list"
-    # Inst PACKAGE [INSTALLED] (NEW ORIGIN:SUITE [ARCHITECTURE])
-    apt-get -s dist-upgrade | awk -v source="${source}" '
-        /^Inst / && / Retrobox:/ && $3 ~ /^\[/ { print $2, substr($3, 2, length($3) - 2), ">", substr($4, 2); next }
-        /^Inst / { others++ }
-        END { print source, others + 0 }'
+    echo "${source} $(apt-get -s dist-upgrade | grep -c '^Inst ' || true)"
     { flatpaks remote-ls --updates --columns=origin || true; } | sort | uniq -c | awk '{ print "Flatpak", $2, $1 }'
     exit 0
 fi

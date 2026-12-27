@@ -172,8 +172,8 @@ if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
     /opt/retrobox-console/libexec/retrobox-mobile-firewall close || echo "retrobox-console-settings: the firewall was not changed" >&2
 fi
 SCRIPT
-# What Retrobox needs of a Debian with no desktop, as it is installed without packages
-# (install.sh of retrobox-core): its virtual environment and its AppImages have the rest.
+# What Retrobox needs of a Debian with no desktop: install.sh of retrobox-core, which installs
+# it, takes nothing from apt. Its virtual environment and its AppImages have the rest.
 retrobox_depends=(
   python3 unzip wget zstd "7zip | p7zip-full" libnotify-bin inotify-tools
   # retrobox-screenshot, and closing the windows of a game: X11 sessions, and Wayland ones
