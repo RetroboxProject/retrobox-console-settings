@@ -11,8 +11,7 @@
 #   retrobox-console-settings display available | outputs | modes [OUTPUT] | get | set OUTPUT MODE | restart
 #   retrobox-console-settings display pending | confirm | revert
 #
-# This is the program retrobox-core's README asks for ("Console mode and the
-# system's settings"): install.sh points [core] system_settings at it, and
+# This is the program that retrobox-core looks for in its console mode: install.sh points [core] system_settings at it, and
 # EmulationStation runs it in place of batocera-timezone and batocera-keyboard.
 #
 # They are the system's own settings, set with systemd (timedatectl,
