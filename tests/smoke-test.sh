@@ -730,7 +730,7 @@ grep -qx 'retrobox --console' "${OB_LOG}" || fail "Retrobox did not run with pic
 PATH="${OB}/bin:${PATH}" "${ROOT}/libexec/retrobox-picom" || fail "retrobox-picom failed"
 grep -qx 'picom --config /dev/null --backend glx --vsync' "${OB_LOG}" || fail "retrobox-picom: $(cat "${OB_LOG}")"
 expect_fail env PATH="${OB}/bin:${PATH}" "${ROOT}/libexec/retrobox-picom" banana
-sed 's|@LIBEXEC@|/opt/retrobox/libexec|g' "${ROOT}/share/systemd/user/retrobox-picom.service.in" | grep -qx 'ExecStart=/opt/retrobox/libexec/retrobox-picom' \
+sed 's|@LIBEXEC@|/opt/retrobox-console/libexec|g' "${ROOT}/share/systemd/user/retrobox-picom.service.in" | grep -qx 'ExecStart=/opt/retrobox-console/libexec/retrobox-picom' \
   || fail "the unit does not run retrobox-picom"
 printf '[openbox]\ncompositor = none\n' >"${OB}/etc/retrobox.ini"
 openbox_session || fail "the Openbox session failed with the machine's rc.xml"

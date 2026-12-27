@@ -23,7 +23,7 @@ session = retrobox-labwc
 
 ```bash
 sudo usermod -aG retrobox neon
-sudo /opt/retrobox/libexec/retrobox-lightdm-config install
+sudo /opt/retrobox-console/libexec/retrobox-lightdm-config install
 ```
 
 To have the login screen when it starts instead of going straight in, create
@@ -66,7 +66,7 @@ example:
 [ "$RETROBOX_SESSION" = labwc ] && wlr-randr --output DSI-1 --transform 90
 ```
 
-`/opt/retrobox/libexec/retrobox-session-steps --list labwc` shows which ones there are.
+`/opt/retrobox-console/libexec/retrobox-session-steps --list labwc` shows which ones there are.
 
 labwc also reads `/etc/retrobox/labwc/environment`, with `KEY=VALUE` lines, before starting: for the variables that choose
 the graphics card, for example.
@@ -89,7 +89,7 @@ the graphics card, for example.
   `RETROBOX_AUDIO_HEADPHONES_PROFILE` and `RETROBOX_AUDIO_HDMI_PROFILE`, in
   `~/.config/retrobox/session-labwc/environment`.
 - **The mouse pointer** is out of the way: in a corner in labwc, and hidden in Openbox. `mouse-show` and `mouse-hide`
-  (`mouse-show-x11` and `mouse-hide-x11` in Openbox), in `/opt/retrobox/libexec`, are for the scripts that need it.
+  (`mouse-show-x11` and `mouse-hide-x11` in Openbox), in `/opt/retrobox-console/libexec`, are for the scripts that need it.
 
 ## If something fails
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Debian packages of this tree, all in /opt/retrobox:
+# Builds the Debian packages of this tree, all in /opt/retrobox-console:
 #
 #   retrobox-console-settings   what every console needs: retrobox-console-settings
 #                              (time zone, keyboard), retrobox-polkit-rule,
@@ -10,7 +10,8 @@
 #   retrobox-session-openbox   the Openbox (X11) session for a display manager
 #                              (/usr/share/xsessions/retrobox-openbox.desktop)
 #
-# The tree lives in /opt/retrobox (the retrobox layout); only what must be in
+# The tree lives in /opt/retrobox-console: not in /opt/retrobox, which is
+# retrobox-core's, whose installer replaces it whole. Only what must be in
 # /usr does so: the /usr/bin symlinks and the .desktop file and the polkit
 # action, which the session and the desktop manager look up in /usr. The
 # machine's configuration (session.d, the Openbox rc.xml) goes in
@@ -33,7 +34,7 @@ VERSION="${1:-$(git -C "${ROOT}" describe --tags --abbrev=0 2>/dev/null || echo 
 VERSION="${VERSION#v}"
 OUT="${2:-${ROOT}/dist}"
 [[ "${VERSION}" =~ ^[0-9][0-9A-Za-z.+~-]*$ ]] || { echo "build-deb: bad version '${VERSION}'" >&2; exit 1; }
-readonly RETROBOX_PATH="opt/retrobox"
+readonly RETROBOX_PATH="opt/retrobox-console"
 readonly HOMEPAGE="https://github.com/RetroboxProject/retrobox-console-settings"
 
 WORK="$(mktemp -d)"
@@ -58,9 +59,9 @@ add() {
   done
 }
 
-# command STAGE NAME TARGET: /usr/bin/NAME -> /opt/retrobox/TARGET (the tree lives in RETROBOX_PATH, thus absolute)
+# command STAGE NAME TARGET: /usr/bin/NAME -> /opt/retrobox-console/TARGET (the tree lives in RETROBOX_PATH, thus absolute)
 command_link() {
-  ln -s "/opt/retrobox/$3" "$1/usr/bin/$2"
+  ln -s "/opt/retrobox-console/$3" "$1/usr/bin/$2"
 }
 
 # maintainer_script STAGE NAME: DEBIAN/NAME, its text on stdin
@@ -157,13 +158,13 @@ if [ "$1" = configure ] && command -v udevadm >/dev/null 2>&1; then
 fi
 # Retrobox's apt repository: the updates of all its packages come from it
 if [ "$1" = configure ]; then
-    /opt/retrobox/libexec/retrobox-settings-helper apt-repository releases on || echo "retrobox-console-settings: Retrobox's apt repository was not added" >&2
+    /opt/retrobox-console/libexec/retrobox-settings-helper apt-repository releases on || echo "retrobox-console-settings: Retrobox's apt repository was not added" >&2
 fi
 # the port of EmulationStation's "configure from your phone" page, in the firewall that runs (if one does);
 # a failure here never stops the install
 if [ "$1" = configure ]; then
     systemctl enable retrobox-mobile-firewall.service >/dev/null 2>&1 || true
-    /opt/retrobox/libexec/retrobox-mobile-firewall open || echo "retrobox-console-settings: the firewall was not changed" >&2
+    /opt/retrobox-console/libexec/retrobox-mobile-firewall open || echo "retrobox-console-settings: the firewall was not changed" >&2
 fi
 SCRIPT
 # takes the apt repositories, and that port out of the firewall, when the package goes (the programs are still there in prerm)
@@ -171,12 +172,12 @@ maintainer_script "${stage}" prerm <<'SCRIPT'
 #!/bin/sh
 set -e
 if [ "$1" = remove ]; then
-    /opt/retrobox/libexec/retrobox-settings-helper apt-repository releases off
-    /opt/retrobox/libexec/retrobox-settings-helper apt-repository prereleases off
+    /opt/retrobox-console/libexec/retrobox-settings-helper apt-repository releases off
+    /opt/retrobox-console/libexec/retrobox-settings-helper apt-repository prereleases off
 fi
 if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
     systemctl disable retrobox-mobile-firewall.service >/dev/null 2>&1 || true
-    /opt/retrobox/libexec/retrobox-mobile-firewall close || echo "retrobox-console-settings: the firewall was not changed" >&2
+    /opt/retrobox-console/libexec/retrobox-mobile-firewall close || echo "retrobox-console-settings: the firewall was not changed" >&2
 fi
 SCRIPT
 # a firewall: the one the machine has, else iptables (apt installs the first alternative when none is there)
@@ -229,8 +230,8 @@ maintainer_script "${stage}" postinst <<'SCRIPT'
 # machine never looks configured when it is not.
 set -e
 if [ "$1" = configure ]; then
-    /opt/retrobox/install.sh --machine
-    /opt/retrobox/libexec/retrobox-console-user
+    /opt/retrobox-console/install.sh --machine
+    /opt/retrobox-console/libexec/retrobox-console-user
 fi
 exit 0
 SCRIPT
@@ -240,7 +241,7 @@ maintainer_script "${stage}" prerm <<'SCRIPT'
 set -e
 case "$1" in
 remove | deconfigure)
-    /opt/retrobox/install.sh --uninstall || true
+    /opt/retrobox-console/install.sh --uninstall || true
     ;;
 esac
 exit 0
@@ -251,7 +252,7 @@ maintainer_script "${stage}" postrm <<'SCRIPT'
 set -e
 case "$1" in
 remove | purge)
-    /opt/retrobox/libexec/retrobox-lightdm-config remove || true
+    /opt/retrobox-console/libexec/retrobox-lightdm-config remove || true
     ;;
 esac
 exit 0
@@ -286,8 +287,8 @@ maintainer_script "${stage}" postinst <<'SCRIPT'
 #!/bin/sh
 set -e
 if [ "$1" = configure ]; then
-    /opt/retrobox/libexec/retrobox-console-user || true
-    /opt/retrobox/libexec/retrobox-lightdm-config install ||
+    /opt/retrobox-console/libexec/retrobox-console-user || true
+    /opt/retrobox-console/libexec/retrobox-lightdm-config install ||
         echo "retrobox-session-openbox: LightDM was not set up (see above): see /usr/share/doc/retrobox-greeter" >&2
 fi
 exit 0
@@ -298,7 +299,7 @@ maintainer_script "${stage}" postrm <<'SCRIPT'
 set -e
 case "$1" in
 remove | purge)
-    /opt/retrobox/libexec/retrobox-lightdm-config remove || true
+    /opt/retrobox-console/libexec/retrobox-lightdm-config remove || true
     ;;
 esac
 exit 0

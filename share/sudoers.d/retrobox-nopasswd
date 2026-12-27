@@ -5,5 +5,5 @@
 # (polkit's rule, retrobox-polkit-rule, does the same for pkexec).
 # The session packages put the console's user in the group while it is empty.
 # Remove this file to get the password prompt back.
-Cmnd_Alias RETROBOX_UPDATE = /usr/bin/retrobox-update, /opt/retrobox/bin/retrobox-update
+Cmnd_Alias RETROBOX_UPDATE = /usr/bin/retrobox-update, /opt/retrobox-console/bin/retrobox-update
 %retrobox ALL=(root) NOPASSWD: RETROBOX_UPDATE

@@ -22,7 +22,7 @@ for test in tests/*.sh; do "$test"; done
 
 Each push to `main` publishes a pre-release, and the workflow *build* run by hand with a version, a release.
 
-What the package installs goes in `/opt/retrobox`, except what the system looks for in its own places. The configuration of
+What the package installs goes in `/opt/retrobox-console`, except what the system looks for in its own places. The configuration of
 each computer goes in `/etc/retrobox`, and is never in the package.
 
 What has to be done as root is in `libexec/retrobox-settings-helper`, which is run with `pkexec` and only takes values that

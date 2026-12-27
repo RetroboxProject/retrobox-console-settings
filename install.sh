@@ -49,7 +49,7 @@
 # set up (one an earlier version set up is taken away).
 # The polkit rule, the settings helper and LightDM's setup are written as
 # root, and that is all: nothing is generated in the home of NAME. The session
-# runs this tree where it is (/opt/retrobox for the package) and renders
+# runs this tree where it is (/opt/retrobox-console for the package) and renders
 # labwc's config into its runtime directory each time it starts, so the same
 # input gives the same machine. A re-run changes nothing. --uninstall as root
 # removes the system part only (the rule, and a service of an earlier version).

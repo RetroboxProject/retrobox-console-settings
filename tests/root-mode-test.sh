@@ -5,7 +5,7 @@
 # fake systemd directory, so nothing outside throwaway paths changes.
 #
 # As root, install.sh writes /etc and nothing else: the service runs the tree
-# where it is (the copy in ${REPO} here, /opt/retrobox in the package) and
+# where it is (the copy in ${REPO} here, /opt/retrobox-console in the package) and
 # renders labwc's config at every start (libexec/retrobox-session-config), so
 # the home of the user must come out of every run exactly as it went in.
 #
@@ -264,12 +264,12 @@ deb="${WORK}/dist/retrobox-session-labwc_0.0.0-test_all.deb"
 dpkg-deb -e "${deb}" "${WORK}/ctl"
 for script in postinst prerm postrm; do
   [[ -x "${WORK}/ctl/${script}" ]] && sh -n "${WORK}/ctl/${script}" || fail "${script} missing or not valid sh"
-  # the packages put the tree in /opt/retrobox: point them at the copy
-  sed -e "s|/opt/retrobox|${REPO}|g" "${WORK}/ctl/${script}" >"${WORK}/${script}"
+  # the packages put the tree in /opt/retrobox-console: point them at the copy
+  sed -e "s|/opt/retrobox-console|${REPO}|g" "${WORK}/ctl/${script}" >"${WORK}/${script}"
 done
 [[ ! -e "${WORK}/ctl/config" && ! -e "${WORK}/ctl/templates" ]] || fail "the .deb still asks a TTY with debconf"
 dpkg-deb -x "${deb}" "${WORK}/pkg"
-[[ -x "${WORK}/pkg/opt/retrobox/install.sh" ]] || fail "the .deb lacks install.sh"
+[[ -x "${WORK}/pkg/opt/retrobox-console/install.sh" ]] || fail "the .deb lacks install.sh"
 [[ -f "${WORK}/pkg/usr/share/doc/retrobox-session-labwc/examples/session-labwc.ini" ]] || fail "the .deb lacks the example ini"
 deps="$(grep '^Depends:' "${WORK}/ctl/control")"
 for dep in lightdm retrobox-greeter; do grep -q "[ ,]${dep}\(,\|\$\)" <<<"${deps}" || fail "the .deb does not depend on ${dep}: ${deps}"; done
