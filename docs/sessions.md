@@ -73,9 +73,11 @@ the graphics card, for example.
 
 ## Settings of the sessions
 
-- **Retrostation** starts in its Home view, and there is no going back to it from a Windows game or Kodi until they end
-  (`HomeModeWindows`; its menu has it next to the one that keeps it open behind the games). `/etc/retrobox/retrostation.cfg` has this and any other default for the
+- **Retrostation** starts in its Home view. `/etc/retrobox/retrostation.cfg` has this and any other default for the
   sessions, and so do the files of `/etc/retrobox/retrostation.cfg.d`; what is changed in its menus goes first.
+- **Home while a game runs** is off for Windows games and Kodi: the screen stays black behind them until they end. It is the
+  option `home_mode` (`0` or `1`) of `games.ini`, for any system or game; `/etc/retrobox/games.ini.d/50-console.ini` has these.
+  With Retrostation open behind the games, its menu has it in the options of each system and game.
 - **Openbox** uses `~/.config/retrobox/openbox/rc.xml` or `/etc/retrobox/openbox/rc.xml` instead of its own, if there is one.
 - **The compositor of Openbox** is picom. In `retrobox.ini`:
 

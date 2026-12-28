@@ -802,8 +802,15 @@ python3 - "${ROOT}/share/retrostation.cfg" <<'PY' || fail "share/retrostation.cf
 import sys
 import xml.etree.ElementTree as ET
 values = {node.get("name"): node.get("value") for node in ET.parse(sys.argv[1]).getroot()}
-sys.exit((values.get("HomeViewByDefault"), values.get("HomeModeWindows")) != ("true", "false"))
+sys.exit(values.get("HomeViewByDefault") != "true")
 PY
-pass "retrostation has its Home view in the sessions, and not behind Windows games"
+python3 - "${ROOT}/share/games.ini" <<'PY' || fail "share/games.ini is wrong"
+import configparser
+import sys
+options = configparser.ConfigParser()
+options.read(sys.argv[1])
+sys.exit(not options.sections() or any(options[name].get("home_mode") != "0" for name in options.sections()))
+PY
+pass "retrostation has its Home view in the sessions, and the games that block it"
 
 echo "All smoke tests passed."

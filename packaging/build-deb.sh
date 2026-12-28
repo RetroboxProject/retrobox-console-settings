@@ -16,7 +16,7 @@
 # action, which the session and the desktop manager look up in /usr. The
 # machine's configuration (session.d, the Openbox rc.xml) goes in
 # /etc/retrobox, and is not shipped here, but for retrostation's defaults in
-# the sessions (retrostation.cfg, a conffile).
+# the sessions (retrostation.cfg and games.ini.d/50-console.ini, conffiles).
 #
 #   packaging/build-deb.sh [VERSION] [OUTPUT_DIR]
 #
@@ -143,6 +143,9 @@ done
 # what retrostation is like by default in the sessions (the Home view), a conffile too
 install -D -m 0644 "${ROOT}/share/retrostation.cfg" "${stage}/etc/retrobox/retrostation.cfg"
 printf '/etc/retrobox/retrostation.cfg\n' >>"${stage}/DEBIAN/conffiles"
+# and the options of some games (in games.ini.d: games.ini is the administrator's)
+install -D -m 0644 "${ROOT}/share/games.ini" "${stage}/etc/retrobox/games.ini.d/50-console.ini"
+printf '/etc/retrobox/games.ini.d/50-console.ini\n' >>"${stage}/DEBIAN/conffiles"
 # the group that sudoers.d/retrobox-nopasswd and polkit's rule name; its members
 # are the people who play on this machine (the session packages put them in:
 # libexec/retrobox-console-user)
