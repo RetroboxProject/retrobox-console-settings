@@ -802,8 +802,8 @@ python3 - "${ROOT}/share/retrostation.cfg" <<'PY' || fail "share/retrostation.cf
 import sys
 import xml.etree.ElementTree as ET
 values = {node.get("name"): node.get("value") for node in ET.parse(sys.argv[1]).getroot()}
-sys.exit(values.get("HomeViewByDefault") != "true")
+sys.exit((values.get("HomeViewByDefault"), values.get("HomeModeWindows")) != ("true", "false"))
 PY
-pass "retrostation has its Home view in the sessions"
+pass "retrostation has its Home view in the sessions, and not behind Windows games"
 
 echo "All smoke tests passed."
